@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SegmentIQ — Customer Intelligence Platform</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">⬡</span>
+    <span class="logo-text">SegmentIQ</span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-btn active" data-view="dashboard">
+      <span class="nav-icon">◈</span> Dashboard
+    </button>
+    <button class="nav-btn" data-view="upload">
+      <span class="nav-icon">⊕</span> Load Data
+    </button>
+    <button class="nav-btn" data-view="cluster">
+      <span class="nav-icon">⊛</span> Clustering
+    </button>
+    <button class="nav-btn" data-view="segments">
+      <span class="nav-icon">◉</span> Segments
+    </button>
+    <button class="nav-btn" data-view="insights">
+      <span class="nav-icon">◇</span> Insights
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="data-status" id="dataStatus">
+      <span class="status-dot inactive"></span>
+      <span>No data loaded</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-title" id="topbarTitle">Overview Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn-outline" id="generateSampleBtn">⚡ Generate Sample Data</button>
+      <button class="btn-primary" id="runClusterBtn" disabled>▶ Run Clustering</button>
+    </div>
+  </header>
+
+  <!-- VIEWS -->
+
+  <!-- DASHBOARD VIEW -->
+  <section class="view active" id="view-dashboard">
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-label">Total Customers</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Segments Found</div>
+        <div class="stat-value" id="statSegments">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. Spend</div>
+        <div class="stat-value" id="statAvgSpend">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. Frequency</div>
+        <div class="stat-value" id="statAvgFreq">—</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card wide">
+        <div class="chart-card-header">
+          <span>Customer Scatter Plot</span>
+          <select id="scatterXAxis" class="axis-select">
+            <option value="spend">Spend</option>
+            <option value="frequency">Frequency</option>
+            <option value="age">Age</option>
+            <option value="recency">Recency</option>
+          </select>
+          <span style="color:var(--muted)">vs</span>
+          <select id="scatterYAxis" class="axis-select">
+            <option value="frequency">Frequency</option>
+            <option value="spend">Spend</option>
+            <option value="age">Age</option>
+            <option value="recency">Recency</option>
+          </select>
+        </div>
+        <div class="chart-wrap"><canvas id="scatterChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><span>Segment Distribution</span></div>
+        <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><span>Spend by Segment</span></div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><span>Age Distribution</span></div>
+        <div class="chart-wrap"><canvas id="ageChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UPLOAD VIEW -->
+  <section class="view" id="view-upload">
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">⬆</div>
+      <div class="upload-title">Drop CSV File Here</div>
+      <div class="upload-sub">or click to browse</div>
+      <input type="file" id="csvFileInput" accept=".csv" style="display:none"/>
+      <button class="btn-primary" onclick="document.getElementById('csvFileInput').click()">Browse File</button>
+    </div>
+
+    <div class="format-guide">
+      <div class="format-title">Expected CSV Columns</div>
+      <div class="format-cols">
+        <div class="format-col required">customer_id</div>
+        <div class="format-col required">age</div>
+        <div class="format-col required">spend</div>
+        <div class="format-col required">frequency</div>
+        <div class="format-col required">recency</div>
+        <div class="format-col optional">gender</div>
+        <div class="format-col optional">region</div>
+        <div class="format-col optional">category</div>
+      </div>
+      <div class="format-note">* Required columns in orange. Optional in grey.</div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-header">
+        <span id="previewTitle">Data Preview</span>
+        <span class="preview-count" id="previewCount"></span>
+      </div>
+      <div class="table-wrap" id="tableWrap"></div>
+    </div>
+  </section>
+
+  <!-- CLUSTER CONFIG VIEW -->
+  <section class="view" id="view-cluster">
+    <div class="cluster-config">
+      <div class="config-panel">
+        <div class="config-title">Clustering Configuration</div>
+
+        <div class="config-row">
+          <label>Algorithm</label>
+          <select id="algorithmSelect" class="config-select">
+            <option value="kmeans">K-Means</option>
+            <option value="hierarchical">Hierarchical (Agglomerative)</option>
+            <option value="dbscan">DBSCAN</option>
+          </select>
+        </div>
+
+        <div class="config-row" id="kRow">
+          <label>Number of Clusters (k)</label>
+          <div class="slider-wrap">
+            <input type="range" id="kSlider" min="2" max="8" value="4" class="slider"/>
+            <span class="slider-val" id="kVal">4</span>
+          </div>
+        </div>
+
+        <div class="config-row" id="epsRow" style="display:none">
+          <label>Epsilon (ε)</label>
+          <div class="slider-wrap">
+            <input type="range" id="epsSlider" min="1" max="50" value="15" class="slider"/>
+            <span class="slider-val" id="epsVal">15</span>
+          </div>
+        </div>
+
+        <div class="config-row" id="minSamplesRow" style="display:none">
+          <label>Min Samples</label>
+          <div class="slider-wrap">
+            <input type="range" id="minSamplesSlider" min="2" max="20" value="5" class="slider"/>
+            <span class="slider-val" id="minSamplesVal">5</span>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <label>Features to Use</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label"><input type="checkbox" value="spend" checked/> Spend</label>
+            <label class="checkbox-label"><input type="checkbox" value="frequency" checked/> Frequency</label>
+            <label class="checkbox-label"><input type="checkbox" value="recency" checked/> Recency</label>
+            <label class="checkbox-label"><input type="checkbox" value="age" checked/> Age</label>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <label>Normalization</label>
+          <select id="normSelect" class="config-select">
+            <option value="minmax">Min-Max Scaling</option>
+            <option value="zscore">Z-Score Standardization</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+
+        <button class="btn-primary btn-full" id="runClusterBtnInner">▶ Run Clustering</button>
+      </div>
+
+      <div class="elbow-panel">
+        <div class="config-title">Elbow Method (Optimal k)</div>
+        <div class="chart-wrap"><canvas id="elbowChart"></canvas></div>
+        <button class="btn-outline btn-full" id="runElbowBtn">📊 Compute Elbow Curve</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEGMENTS VIEW -->
+  <section class="view" id="view-segments">
+    <div class="segments-container" id="segmentsContainer">
+      <div class="empty-state">Run clustering first to see segments here.</div>
+    </div>
+  </section>
+
+  <!-- INSIGHTS VIEW -->
+  <section class="view" id="view-insights">
+    <div class="insights-container">
+      <div class="insight-title">Actionable Insights</div>
+      <div id="insightsList" class="insights-list">
+        <div class="empty-state">Run clustering to generate insights.</div>
+      </div>
+      <div class="radar-section" id="radarSection" style="display:none">
+        <div class="config-title">Segment Profiles (Radar)</div>
+        <div class="chart-wrap radar-wrap"><canvas id="radarChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/clustering.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
